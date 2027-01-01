@@ -1,0 +1,19 @@
+name: Build Android APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.2.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Debug Keystore
+        run: |
+          mkdir -p ~/.android build
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+      - name: Export APK
+        run: godot --headless --verbose --export-debug "Android" build/HopelessOffline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HopelessOffline-APK
+          path: build/HopelessOffline.apk
