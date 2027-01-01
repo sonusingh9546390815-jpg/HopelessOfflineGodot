@@ -11,10 +11,11 @@ jobs:
         run: |
           mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot" build
           ln -sfn /root/.local/share/godot/export_templates "$HOME/.local/share/godot/export_templates"
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -storetype JKS
           JAVA_PATH="${JAVA_HOME:-$(dirname $(dirname $(readlink -f $(which javac))))}"
           SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_PATH" "$SDK_PATH" > "$HOME/.config/godot/editor_settings-4.tres"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "/tmp/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$SDK_PATH" > "$HOME/.config/godot/editor_settings-4.tres"
+          godot --headless --quit --import || true
           godot --headless --verbose --export-debug "Android" build/HopelessOffline.apk
       - uses: actions/upload-artifact@v4
         with:
