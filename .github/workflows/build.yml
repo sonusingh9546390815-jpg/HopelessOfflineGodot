@@ -5,7 +5,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Godot 4.2.2 & Android SDK
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK Platforms & Build Tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "build-tools;33.0.2" "platforms;android-33"
+
+      - name: Setup Godot 4.2.2 & Export APK
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.android" "$HOME/.config/godot" build /tmp/godot_tpl
           wget -q https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_linux.x86_64.zip -O /tmp/godot.zip
@@ -16,23 +31,12 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/godot_tpl
           mv /tmp/godot_tpl/templates "$HOME/.local/share/godot/export_templates/4.2.2.stable"
 
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;33.0.2" "platforms;android-33"
-
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore "$HOME/.android/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -storetype JKS
 
-          cat << EOT > "$HOME/.config/godot/editor_settings-4.tres"
-          [gd_resource type="EditorSettings" format=3]
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.tres"
 
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOT
-      - name: Export APK
-        run: /tmp/Godot_v4.2.2-stable_linux.x86_64 --headless --verbose --export-debug "Android" build/HopelessOffline.apk
+          /tmp/Godot_v4.2.2-stable_linux.x86_64 --headless --verbose --export-debug "Android" build/HopelessOffline.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: HopelessOffline-APK
