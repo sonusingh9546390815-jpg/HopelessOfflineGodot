@@ -12,16 +12,9 @@ jobs:
           mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot" build
           ln -sfn /root/.local/share/godot/export_templates "$HOME/.local/share/godot/export_templates"
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
-          python3 -c '
-          import os, shutil
-          home = os.environ["HOME"]
-          java = os.environ.get("JAVA_HOME") or os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("javac"))))
-          sdk = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME") or "/usr/lib/android-sdk"
-          with open(f"{home}/.config/godot/editor_settings-4.tres", "w") as f:
-              f.write("[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n")
-              f.write(f"export/android/java_sdk_path = \"{java}\"\n")
-              f.write(f"export/android/android_sdk_path = \"{sdk}\"\n")
-          '
+          JAVA_PATH="${JAVA_HOME:-$(dirname $(dirname $(readlink -f $(which javac))))}"
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_PATH" "$SDK_PATH" > "$HOME/.config/godot/editor_settings-4.tres"
           godot --headless --verbose --export-debug "Android" build/HopelessOffline.apk
       - uses: actions/upload-artifact@v4
         with:
