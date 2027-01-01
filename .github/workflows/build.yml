@@ -12,28 +12,27 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Android SDK Platforms & Build Tools
+      - name: Install Android Build Tools
         run: |
           SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
           yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
-          "$SDKMGR" "platform-tools" "build-tools;33.0.2" "platforms;android-33"
+          "$SDKMGR" "build-tools;33.0.2"
 
-      - name: Setup Godot 4.2.2 & Export APK
+      - name: Export & Sign APK
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.android" "$HOME/.config/godot" build /tmp/godot_tpl
+          mkdir -p "$HOME/.android" build /tmp/godot_tpl
           wget -q https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_linux.x86_64.zip -O /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/
           chmod +x /tmp/Godot_v4.2.2-stable_linux.x86_64
 
           wget -q https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_export_templates.tpz -O /tmp/templates.tpz
           unzip -q /tmp/templates.tpz -d /tmp/godot_tpl
-          mv /tmp/godot_tpl/templates "$HOME/.local/share/godot/export_templates/4.2.2.stable"
+
+          /tmp/Godot_v4.2.2-stable_linux.x86_64 --headless --verbose --export-debug "Android" build/unsigned.apk
 
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore "$HOME/.android/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -storetype JKS
-
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.tres"
-
-          /tmp/Godot_v4.2.2-stable_linux.x86_64 --headless --verbose --export-debug "Android" build/HopelessOffline.apk
+          "$ANDROID_HOME/build-tools/33.0.2/zipalign" -p 4 build/unsigned.apk build/aligned.apk
+          "$ANDROID_HOME/build-tools/33.0.2/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out build/HopelessOffline.apk build/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
